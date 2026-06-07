@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>菲涅尔波带片交互演示</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #d8deea;
+      --blue: #2563eb;
+      --cyan: #0891b2;
+      --orange: #d97706;
+      --green: #059669;
+      --shadow: 0 16px 42px rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+    }
+
+    header {
+      padding: 22px 30px 10px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 38px);
+      line-height: 1.12;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+      max-width: 900px;
+    }
+
+    .formula {
+      white-space: nowrap;
+      font-size: 14px;
+      color: #0f766e;
+      border: 1px solid #b8e2dc;
+      background: #ecfdf5;
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      padding: 4px 30px 10px;
+    }
+
+    .tab {
+      border: 1px solid #d5dce8;
+      color: #344054;
+      background: #ffffff;
+      border-radius: 8px;
+      min-height: 40px;
+      padding: 0 16px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab.active {
+      color: #1746a2;
+      border-color: #bfd0f8;
+      background: #eef4ff;
+    }
+
+    main {
+      padding: 0 30px 28px;
+      display: grid;
+      min-height: 0;
+    }
+
+    .view {
+      display: none;
+      min-height: 0;
+      grid-template-columns: minmax(460px, 1fr) minmax(310px, 360px);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .view.active {
+      display: grid;
+    }
+
+    .two-up {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.72fr) minmax(420px, 1.1fr);
+      gap: 16px;
+      min-height: 0;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px 8px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    canvas {
+      width: 100%;
+      display: block;
+    }
+
+    #zoneCanvas,
+    #sideCanvas,
+    #intensityCanvas,
+    #focalCanvas {
+      height: calc(100vh - 232px);
+      min-height: 430px;
+    }
+
+    .controls {
+      padding: 12px 16px 14px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .control {
+      display: grid;
+      gap: 7px;
+    }
+
+    label {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+      color: #344054;
+      font-weight: 600;
+    }
+
+    output {
+      color: var(--blue);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+
+    .metrics {
+      border-top: 1px solid var(--line);
+      padding: 14px 16px;
+      display: grid;
+      gap: 9px;
+      font-size: 13px;
+    }
+
+    .metric {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      color: var(--muted);
+    }
+
+    .metric strong {
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      padding: 0 16px 14px;
+    }
+
+    button {
+      border: 1px solid #bfd0f8;
+      color: #1746a2;
+      background: #eef4ff;
+      border-radius: 8px;
+      min-height: 38px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      border-color: #d5dce8;
+      color: #344054;
+      background: #f8fafc;
+    }
+
+    .note {
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.55;
+      padding: 0 16px 16px;
+    }
+
+    .focus-only {
+      display: none;
+    }
+
+    body[data-view="focal"] .focus-only {
+      display: grid;
+    }
+
+    @media (max-width: 1180px) {
+      header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .tabs {
+        flex-wrap: wrap;
+      }
+
+      .view.active,
+      .two-up {
+        grid-template-columns: 1fr;
+      }
+
+      #zoneCanvas,
+      #sideCanvas,
+      #intensityCanvas,
+      #focalCanvas {
+        height: 430px;
+      }
+    }
+  </style>
+</head>
+<body data-view="optics">
+  <div class="app">
+    <header>
+      <div>
+        <h1>菲涅尔波带片：光路、轴向光强与焦面二维光斑</h1>
+        <p class="subtitle">三个界面共享同一组参数。可以分别观察波带片移动与光路、纵轴 z 光强分布，以及焦面二维光强分布。</p>
+      </div>
+      <div class="formula">r<sub>n</sub> = sqrt(n λ f), &nbsp; z<sub>focus</sub> = Δz + f, &nbsp; I(z) ≈ peak · sinc²((z-z<sub>focus</sub>)/DOF)</div>
+    </header>
+
+    <nav class="tabs" aria-label="演示界面切换">
+      <button class="tab active" data-view="optics">波带片与侧视光路</button>
+      <button class="tab" data-view="axial">纵轴 z 光强分布</button>
+      <button class="tab" data-view="focal">焦面二维光强分布</button>
+    </nav>
+
+    <main>
+      <div class="view active" id="view-optics">
+        <div class="two-up">
+          <section>
+            <div class="panel-title">
+              <span>波带片俯视图</span>
+              <span>透明/遮挡交替环</span>
+            </div>
+            <canvas id="zoneCanvas"></canvas>
+          </section>
+          <section>
+            <div class="panel-title">
+              <span>侧视光路与焦点位置</span>
+              <span>蓝色：波带片，橙色：焦点</span>
+            </div>
+            <canvas id="sideCanvas"></canvas>
+          </section>
+        </div>
+        <section class="control-panel"></section>
+      </div>
+
+      <div class="view" id="view-axial">
+        <section>
+          <div class="panel-title">
+            <span>纵轴 z 光强分布 I(z)</span>
+            <span>橙色虚线标记当前焦点</span>
+          </div>
+          <canvas id="intensityCanvas"></canvas>
+        </section>
+        <section class="control-panel"></section>
+      </div>
+
+      <div class="view" id="view-focal">
+        <section>
+          <div class="panel-title">
+            <span>焦面二维光强分布 I(x, y)</span>
+            <span>观察面可前后离焦</span>
+          </div>
+          <canvas id="focalCanvas"></canvas>
+        </section>
+        <section class="control-panel"></section>
+      </div>
+    </main>
+  </div>
+
+  <template id="controlsTemplate">
+    <div class="panel-title">
+      <span>参数调节</span>
+      <span>当前界面实时更新</span>
+    </div>
+    <div class="controls">
+      <div class="control">
+        <label>移动距离 Δz <output data-out="dz"></output></label>
+        <input data-control="dz" type="range" min="-40" max="40" step="1" value="0" />
+      </div>
+      <div class="control">
+        <label>设计焦距 f <output data-out="focus"></output></label>
+        <input data-control="focus" type="range" min="60" max="220" step="5" value="120" />
+      </div>
+      <div class="control">
+        <label>波长 λ <output data-out="lambda"></output></label>
+        <input data-control="lambda" type="range" min="0.35" max="0.80" step="0.01" value="0.53" />
+      </div>
+      <div class="control">
+        <label>圈数 N <output data-out="rings"></output></label>
+        <input data-control="rings" type="range" min="4" max="36" step="1" value="16" />
+      </div>
+      <div class="control focus-only">
+        <label>观察面偏移 δ <output data-out="plane"></output></label>
+        <input data-control="plane" type="range" min="-40" max="40" step="1" value="0" />
+      </div>
+    </div>
+    <div class="buttons">
+      <button data-action="play">开始动画</button>
+      <button data-action="reset" class="secondary">重置</button>
+    </div>
+    <div class="metrics">
+      <div class="metric"><span>焦点位置 z<sub>focus</sub></span><strong data-metric="zf"></strong></div>
+      <div class="metric"><span>峰值光强 I<sub>peak</sub></span><strong data-metric="peak"></strong></div>
+      <div class="metric"><span>焦深估计 DOF</span><strong data-metric="dof"></strong></div>
+      <div class="metric"><span>焦面光斑半径</span><strong data-metric="spot"></strong></div>
+      <div class="metric"><span>最大环半径 R<sub>N</sub></span><strong data-metric="radius"></strong></div>
+    </div>
+    <div class="note">说明：这是用于展示的近似模型。二维焦面图用类 Airy 主瓣与旁瓣表现焦斑，后续可替换为严格的衍射积分结果。</div>
+  </template>
+
+  <script>
+    const state = {
+      dz: 0,
+      focus: 120,
+      lambda: 0.53,
+      rings: 16,
+      plane: 0,
+    };
+
+    const canvases = {
+      zone: document.getElementById("zoneCanvas"),
+      side: document.getElementById("sideCanvas"),
+      intensity: document.getElementById("intensityCanvas"),
+      focal: document.getElementById("focalCanvas"),
+    };
+
+    const panels = [...document.querySelectorAll(".control-panel")];
+    const template = document.getElementById("controlsTemplate");
+    panels.forEach(panel => panel.append(template.content.cloneNode(true)));
+
+    const tabs = [...document.querySelectorAll(".tab")];
+    const views = {
+      optics: document.getElementById("view-optics"),
+      axial: document.getElementById("view-axial"),
+      focal: document.getElementById("view-focal"),
+    };
+
+    let activeView = "optics";
+    let playing = false;
+    let direction = 1;
+    let lastTick = 0;
+
+    function ringRadius(index, lambda, focus) {
+      return Math.sqrt(index * lambda * focus);
+    }
+
+    function opticalStats(p) {
+      const rN = ringRadius(p.rings, p.lambda, p.focus);
+      const apertureFactor = Math.max(0.35, rN / ringRadius(16, 0.53, 120));
+      const zoneFactor = p.rings / 16;
+      const wavelengthFactor = 0.53 / p.lambda;
+      const peak = Math.max(0.06, Math.pow(zoneFactor, 1.7) * Math.pow(apertureFactor, 0.65) * Math.pow(wavelengthFactor, 0.25));
+      const dof = Math.max(5, 18 * Math.pow(p.focus / 120, 1.45) * Math.sqrt(p.lambda / 0.53) / Math.sqrt(Math.max(0.35, zoneFactor)));
+      const spot = Math.max(0.55, 3.6 * Math.sqrt(p.lambda / 0.53) * Math.sqrt(p.focus / 120) / Math.sqrt(Math.max(0.35, zoneFactor)));
+      return { rN, peak, dof, spot };
+    }
+
+    function sinc(x) {
+      if (Math.abs(x) < 1e-6) return 1;
+      return Math.sin(Math.PI * x) / (Math.PI * x);
+    }
+
+    function axialIntensityAt(z, p, stats) {
+      const zFocus = p.dz + p.focus;
+      const u = (z - zFocus) / stats.dof;
+      const main = Math.pow(sinc(u), 2);
+      const envelope = Math.exp(-Math.pow(u / 3.2, 2));
+      const sideRipple = 0.045 * Math.pow(Math.sin(u * Math.PI * 1.7), 2) * Math.exp(-Math.abs(u) / 2.4);
+      return stats.peak * (main * envelope + sideRipple);
+    }
+
+    function resizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const scale = window.devicePixelRatio || 1;
+      const width = Math.max(320, Math.round(rect.width * scale));
+      const height = Math.max(260, Math.round(rect.height * scale));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      return { ctx, width: width / scale, height: height / scale };
+    }
+
+    function heatColor(v) {
+      const x = Math.max(0, Math.min(1, v));
+      const stops = [
+        [0.00, [8, 16, 42]],
+        [0.18, [30, 64, 175]],
+        [0.42, [8, 145, 178]],
+        [0.66, [34, 197, 94]],
+        [0.84, [251, 191, 36]],
+        [1.00, [239, 68, 68]],
+      ];
+      for (let i = 1; i < stops.length; i += 1) {
+        if (x <= stops[i][0]) {
+          const [aT, a] = stops[i - 1];
+          const [bT, b] = stops[i];
+          const t = (x - aT) / (bT - aT);
+          return a.map((c, k) => Math.round(c + (b[k] - c) * t));
+        }
+      }
+      return stops[stops.length - 1][1];
+    }
+
+    function drawZonePlate(p, stats) {
+      const { ctx, width, height } = resizeCanvas(canvases.zone);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, width, height);
+
+      const cx = width / 2;
+      const cy = height / 2;
+      const visualR = Math.min(width, height) * 0.41;
+      const scale = visualR / stats.rN;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      for (let i = p.rings; i >= 1; i -= 1) {
+        const rOuter = ringRadius(i, p.lambda, p.focus) * scale;
+        ctx.beginPath();
+        ctx.arc(0, 0, rOuter, 0, Math.PI * 2);
+        ctx.fillStyle = i % 2 === 0 ? "#162033" : "#ffffff";
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(0, 0, ringRadius(1, p.lambda, p.focus) * scale, 0, Math.PI * 2);
+      ctx.fillStyle = "#162033";
+      ctx.fill();
+      ctx.lineWidth = 1.15;
+      ctx.strokeStyle = "rgba(37,99,235,0.55)";
+      for (let i = 1; i <= p.rings; i += 1) {
+        ctx.beginPath();
+        ctx.arc(0, 0, ringRadius(i, p.lambda, p.focus) * scale, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "#667085";
+      ctx.font = "13px Microsoft YaHei, Segoe UI, sans-serif";
+      ctx.fillText(`N = ${p.rings}, λ = ${p.lambda.toFixed(2)} μm, f = ${p.focus.toFixed(0)} mm`, 18, height - 22);
+    }
+
+    function drawSideView(p, stats) {
+      const { ctx, width, height } = resizeCanvas(canvases.side);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, width, height);
+
+      const margin = 58;
+      const axisY = height * 0.56;
+      const usable = width - margin * 2;
+      const zMin = -55;
+      const zMax = 280;
+      const zFocus = p.dz + p.focus;
+      const x = (z) => margin + ((z - zMin) / (zMax - zMin)) * usable;
+      const plateX = x(p.dz);
+      const focusX = x(zFocus);
+      const plateH = Math.min(height * 0.58, 320);
+
+      ctx.strokeStyle = "#d0d7e5";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(margin, axisY);
+      ctx.lineTo(width - margin, axisY);
+      ctx.stroke();
+
+      ctx.fillStyle = "#667085";
+      ctx.font = "13px Microsoft YaHei, Segoe UI, sans-serif";
+      ctx.fillText("光轴 z", width - margin - 44, axisY - 12);
+
+      [-0.34, -0.2, -0.08, 0.08, 0.2, 0.34].forEach((v, index) => {
+        const rayY = axisY + v * plateH;
+        ctx.strokeStyle = index % 2 ? "rgba(8,145,178,0.55)" : "rgba(37,99,235,0.48)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(margin, rayY);
+        ctx.lineTo(plateX, rayY);
+        ctx.lineTo(focusX, axisY);
+        ctx.stroke();
+      });
+
+      const glow = Math.max(18, Math.min(56, 16 + stats.peak * 22));
+      const grad = ctx.createRadialGradient(focusX, axisY, 4, focusX, axisY, glow);
+      grad.addColorStop(0, "rgba(217,119,6,0.58)");
+      grad.addColorStop(0.45, "rgba(251,191,36,0.24)");
+      grad.addColorStop(1, "rgba(251,191,36,0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(focusX, axisY, glow, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(plateX, axisY - plateH / 2);
+      ctx.lineTo(plateX, axisY + plateH / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#2563eb";
+      ctx.beginPath();
+      ctx.arc(plateX, axisY, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.arc(focusX, axisY, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(plateX, axisY + plateH / 2 + 14);
+      ctx.lineTo(focusX, axisY + plateH / 2 + 14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#172033";
+      ctx.font = "15px Microsoft YaHei, Segoe UI, sans-serif";
+      ctx.fillText(`波带片 z = ${p.dz.toFixed(0)} mm`, Math.max(18, plateX - 70), axisY - plateH / 2 - 18);
+      ctx.fillText(`焦点 z = ${zFocus.toFixed(0)} mm`, Math.min(width - 150, focusX - 46), axisY - 26);
+      ctx.fillStyle = "#667085";
+      ctx.fillText(`距离 f = ${p.focus.toFixed(0)} mm`, (plateX + focusX) / 2 - 48, axisY + plateH / 2 + 40);
+    }
+
+    function drawAxialPlot(p, stats) {
+      const { ctx, width, height } = resizeCanvas(canvases.intensity);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, width, height);
+
+      const left = 62;
+      const right = 28;
+      const top = 28;
+      const bottom = 52;
+      const plotW = width - left - right;
+      const plotH = height - top - bottom;
+      const zMin = -55;
+      const zMax = 280;
+      const zFocus = p.dz + p.focus;
+      const x = (z) => left + ((z - zMin) / (zMax - zMin)) * plotW;
+      const y = (i) => top + plotH - (i / Math.max(1.2, stats.peak * 1.18)) * plotH;
+
+      ctx.strokeStyle = "#d0d7e5";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(left, top);
+      ctx.lineTo(left, top + plotH);
+      ctx.lineTo(left + plotW, top + plotH);
+      ctx.stroke();
+
+      ctx.fillStyle = "#667085";
+      ctx.font = "12px Microsoft YaHei, Segoe UI, sans-serif";
+      ctx.fillText("I(z)", 18, top + 12);
+      ctx.fillText("z / mm", left + plotW - 38, top + plotH + 32);
+
+      for (let t = 0; t <= 5; t += 1) {
+        const z = zMin + ((zMax - zMin) * t) / 5;
+        const xx = x(z);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.beginPath();
+        ctx.moveTo(xx, top);
+        ctx.lineTo(xx, top + plotH);
+        ctx.stroke();
+        ctx.fillStyle = "#667085";
+        ctx.fillText(String(Math.round(z)), xx - 12, top + plotH + 20);
+      }
+
+      ctx.beginPath();
+      const samples = 420;
+      for (let i = 0; i <= samples; i += 1) {
+        const z = zMin + ((zMax - zMin) * i) / samples;
+        const xx = x(z);
+        const yy = y(axialIntensityAt(z, p, stats));
+        if (i === 0) ctx.moveTo(xx, yy);
+        else ctx.lineTo(xx, yy);
+      }
+      ctx.strokeStyle = "#2563eb";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      const focusX = x(zFocus);
+      ctx.strokeStyle = "#d97706";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(focusX, top);
+      ctx.lineTo(focusX, top + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "#d97706";
+      ctx.beginPath();
+      ctx.arc(focusX, y(stats.peak), 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#172033";
+      ctx.font = "15px Microsoft YaHei, Segoe UI, sans-serif";
+      ctx.fillText(`当前焦点：z = ${zFocus.toFixed(0)} mm`, Math.min(width - 185, focusX + 10), top + 24);
+      ctx.fillStyle = "#667085";
+      ctx.fillText("峰值随 N 增大而增强，焦深随 f 和 λ 增大而变宽", left + 8, top + plotH - 12);
+    }
+
+    function drawFocalPlane(p, stats) {
+      const { ctx, width, height } = resizeCanvas(canvases.focal);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, width, height);
+
+      const size = Math.min(width - 110, height - 72);
+      const x0 = 58;
+      const y0 = 34;
+      const grid = 190;
+      const image = ctx.createImageData(grid, grid);
+      const defocus = Math.abs(p.plane) / stats.dof;
+      const spot = stats.spot * (1 + 1.9 * defocus);
+      const peak = stats.peak / (1 + 1.8 * defocus * defocus);
+      const scale = 14 / Math.max(1.2, spot);
+
+      for (let j = 0; j < grid; j += 1) {
+        for (let i = 0; i < grid; i += 1) {
+          const nx = (i - grid / 2) / (grid / 2);
+          const ny = (j - grid / 2) / (grid / 2);
+          const r = Math.sqrt(nx * nx + ny * ny) * scale;
+          const core = Math.pow(sinc(r), 2);
+          const rings = 0.11 * Math.pow(Math.sin(Math.PI * r * 1.45), 2) * Math.exp(-r * 0.62);
+          const val = Math.min(1, peak * (core + rings) / Math.max(1, stats.peak));
+          const [rr, gg, bb] = heatColor(Math.pow(val, 0.62));
+          const idx = (j * grid + i) * 4;
+          image.data[idx] = rr;
+          image.data[idx + 1] = gg;
+          image.data[idx + 2] = bb;
+          image.data[idx + 3] = 255;
+        }
+      }
+
+      const off = document.createElement("canvas");
+      off.width = grid;
+      off.height = grid;
+      off.getContext("2d").putImageData(image, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, x0, y0, size, size);
+
+      ctx.strokeStyle = "#172033";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x0, y0, size, size);
+
+      const cx = x0 + size / 2;
+      const cy = y0 + size / 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.55)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - 16, cy);
+      ctx.lineTo(cx + 16, cy);
+      ctx.moveTo(cx, cy - 16);
+      ctx.lineTo(cx, cy + 16);
+      ctx.stroke();
+
+      const barX = x0 + size + 26;
+      const barY = y0;
+      const barW = 18;
+      const barH = size;
+      const grad = ctx.createLinearGradient(0, barY + barH, 0, barY);
+      grad.addColorStop(0, "rgb(8,16,42)");
+      grad.addColorStop(0.22, "rgb(30,64,175)");
+      grad.addColorStop(0.48, "rgb(8,145,178)");
+      grad.addColorStop(0.7, "rgb(34,197,94)");
+      grad.addColorStop(0.88, "rgb(251,191,36)");
+      grad.addColorStop(1, "rgb(239,68,68)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(barX, barY, barW, barH);
+      ctx.strokeStyle = "#94a3b8";
+      ctx.strokeRect(barX, barY, barW, barH);
+
+      ctx.fillStyle = "#172033";
+      ctx.font = "15px Microsoft YaHei, Segoe UI, sans-serif";
+      ctx.fillText(`观察面：z = ${(p.dz + p.focus + p.plane).toFixed(0)} mm`, x0, y0 + size + 30);
+      ctx.fillText(`相对焦点偏移：${p.plane.toFixed(0)} mm`, x0 + 250, y0 + size + 30);
+      ctx.fillStyle = "#667085";
+      ctx.font = "12px Microsoft YaHei, Segoe UI, sans-serif";
+      ctx.fillText("高", barX - 2, barY - 8);
+      ctx.fillText("低", barX - 2, barY + barH + 18);
+    }
+
+    function updateControlsAndMetrics(p, stats) {
+      const rPrev = ringRadius(Math.max(1, p.rings - 1), p.lambda, p.focus);
+      const zFocus = p.dz + p.focus;
+      document.querySelectorAll("[data-control]").forEach(input => {
+        const key = input.dataset.control;
+        if (Number(input.value) !== state[key]) input.value = String(state[key]);
+      });
+      document.querySelectorAll("[data-out='dz']").forEach(o => o.textContent = `${p.dz.toFixed(0)} mm`);
+      document.querySelectorAll("[data-out='focus']").forEach(o => o.textContent = `${p.focus.toFixed(0)} mm`);
+      document.querySelectorAll("[data-out='lambda']").forEach(o => o.textContent = `${p.lambda.toFixed(2)} μm`);
+      document.querySelectorAll("[data-out='rings']").forEach(o => o.textContent = `${p.rings}`);
+      document.querySelectorAll("[data-out='plane']").forEach(o => o.textContent = `${p.plane.toFixed(0)} mm`);
+      document.querySelectorAll("[data-metric='zf']").forEach(o => o.textContent = `${zFocus.toFixed(0)} mm`);
+      document.querySelectorAll("[data-metric='peak']").forEach(o => o.textContent = `${stats.peak.toFixed(2)} a.u.`);
+      document.querySelectorAll("[data-metric='dof']").forEach(o => o.textContent = `${stats.dof.toFixed(1)} mm`);
+      document.querySelectorAll("[data-metric='spot']").forEach(o => o.textContent = `${stats.spot.toFixed(2)} a.u.`);
+      document.querySelectorAll("[data-metric='radius']").forEach(o => o.textContent = `${stats.rN.toFixed(2)} a.u.`);
+    }
+
+    function render() {
+      const p = { ...state };
+      const stats = opticalStats(p);
+      updateControlsAndMetrics(p, stats);
+      if (activeView === "optics") {
+        drawZonePlate(p, stats);
+        drawSideView(p, stats);
+      } else if (activeView === "axial") {
+        drawAxialPlot(p, stats);
+      } else {
+        drawFocalPlane(p, stats);
+      }
+    }
+
+    function setView(viewName) {
+      activeView = viewName;
+      document.body.dataset.view = viewName;
+      tabs.forEach(tab => tab.classList.toggle("active", tab.dataset.view === viewName));
+      Object.entries(views).forEach(([name, view]) => view.classList.toggle("active", name === viewName));
+      if (location.hash.slice(1) !== viewName) {
+        history.replaceState(null, "", `#${viewName}`);
+      }
+      requestAnimationFrame(render);
+    }
+
+    document.addEventListener("input", (event) => {
+      const input = event.target.closest("[data-control]");
+      if (!input) return;
+      const key = input.dataset.control;
+      state[key] = key === "lambda" ? Number(input.value) : Math.round(Number(input.value));
+      render();
+    });
+
+    document.addEventListener("click", (event) => {
+      const tab = event.target.closest(".tab");
+      if (tab) {
+        setView(tab.dataset.view);
+        return;
+      }
+      const action = event.target.closest("[data-action]")?.dataset.action;
+      if (action === "play") {
+        playing = !playing;
+        document.querySelectorAll("[data-action='play']").forEach(btn => btn.textContent = playing ? "暂停动画" : "开始动画");
+      } else if (action === "reset") {
+        Object.assign(state, { dz: 0, focus: 120, lambda: 0.53, rings: 16, plane: 0 });
+        playing = false;
+        direction = 1;
+        document.querySelectorAll("[data-action='play']").forEach(btn => btn.textContent = "开始动画");
+        render();
+      }
+    });
+
+    window.addEventListener("resize", render);
+
+    function tick(now) {
+      if (!lastTick) lastTick = now;
+      const dt = Math.min(40, now - lastTick);
+      lastTick = now;
+      if (playing) {
+        state.dz += direction * dt * 0.035;
+        if (state.dz > 40) {
+          state.dz = 40;
+          direction = -1;
+        } else if (state.dz < -40) {
+          state.dz = -40;
+          direction = 1;
+        }
+        state.dz = Math.round(state.dz);
+        render();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    const initialView = views[location.hash.slice(1)] ? location.hash.slice(1) : "optics";
+    setView(initialView);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
